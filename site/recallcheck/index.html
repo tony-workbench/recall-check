@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall Check</title>
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  .chars { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; }
+  .chars mark { outline: 2px dashed var(--warn); }
+  .state { font-weight: 700; }
+  /* box labels sit in a rail beside the photo, level with their box, never on the photo or on another box */
+  .imgfig { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+  .imgrail { position: relative; list-style: none; margin: 0; padding: 0; min-width: 150px; flex: 1 1 150px; }
+  .imgrail li { position: absolute; left: 0; font-size: 12px; line-height: 16px; padding: 1px 6px; border: 2px solid var(--info); border-radius: 4px; background: #fff; white-space: nowrap; }
+  .imgrail li.low { border-color: var(--warn); border-style: dashed; }
+  .field-row { border-top: 1px solid var(--line); padding: 8px 0; }
+  .field-row:first-child { border-top: 0; }
+  .remedy { border-left: 4px solid var(--accent); padding: 6px 10px; background: #f4f8fb; margin: 6px 0; }
+  .sr-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .option { position: relative; }
+  .option:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="main">
+  <section class="hero">
+    <div class="say">
+      <h1>Is mine recalled?</h1>
+      <p class="lead">Photograph the label. See if it matches an official notice.</p>
+      <div id="samples">
+      <div class="btnrow"><button type="button" data-sample="missing-number" data-mode="sample">Check a stroller label</button></div>
+      <details class="more"><summary>More examples</summary>
+        <div class="btnrow">
+          <button type="button" class="secondary" data-sample="look-alike">Look-alike characters</button>
+          <button type="button" class="secondary" data-sample="child-seat">Child car seat</button>
+          <button type="button" class="secondary" data-sample="vehicle">Vehicle</button>
+          <button type="button" class="secondary" data-sample="food">Food package</button>
+          <button type="button" class="secondary" data-sample="coffee-machine">Coffee machine</button>
+        </div>
+      </details>
+      </div>
+    </div>
+    <div class="peek" role="img" aria-label="Brand and model match a recall notice; the lot code could not be read, so one number is missing">
+      <ul class="left"><li><span>Brand</span><b>Pebblecart ✓</b></li><li><span>Model</span><b>PB-310 ✓</b></li><li class="ask"><span>Lot code</span><b>can't read it</b></li></ul>
+      <p class="verdict warn">One number missing</p>
+    </div>
+  </section>
+
+  <section id="result" aria-live="polite"></section>
+  <section class="panel hidden" id="recog" aria-labelledby="recog-h">
+    <h2 id="recog-h">Is this what the label says?</h2>
+    <p class="sim" id="recog-label"></p>
+    <div class="grid two">
+      <div class="imgfig"><div class="imgbox" id="imgbox"></div><ol class="imgrail" id="imgrail" aria-label="What each box holds"></ol></div>
+      <form id="confirm-form" aria-describedby="confirm-help">
+        <p id="confirm-help" class="muted small">Edit any value. Highlighted characters were read with low confidence.</p>
+        <div id="fields"></div>
+        <label class="row small"><input type="checkbox" id="confirmed"> I compared these values with the label</label>
+        <div class="row" style="margin-top:8px"><button type="submit" id="check-btn" disabled>Check</button>
+          <span class="muted small">The check starts only after you confirm the values.</span></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="cap-h">
+    <h2 id="cap-h">Your label</h2>
+    <p class="muted small">Photograph the model, serial number, production date or lot. You see the recognition boxes first and can fix
+      look-alike characters such as O and 0 before anything is checked.</p>
+    <label for="category">What kind of item is it?</label>
+    <select id="category" name="category">
+      <option value="child_product">Children's product (CPSC)</option>
+      <option value="consumer_product">Other consumer product (CPSC)</option>
+      <option value="child_car_seat">Child car seat (NHTSA, by its own model number and manufacture date)</option>
+      <option value="vehicle">Vehicle (NHTSA, by make, model and year)</option>
+      <option value="food">Food (FDA enforcement records, background only)</option>
+      <option value="drug">Drug (FDA enforcement records, background only)</option>
+      <option value="cosmetic">Cosmetic (not covered)</option>
+    </select>
+    <div class="capture" style="margin-top:10px">
+      <label class="option" for="photo">Take a photo<br><span class="muted small">label, nameplate, code panel</span>
+        <input id="photo" type="file" accept="image/png,image/*" capture="environment" class="sr-file"></label>
+      <label class="option" for="file">Choose a file<br><span class="muted small">a PNG image</span>
+        <input id="file" type="file" accept="image/png" class="sr-file"></label>
+      <a class="option" href="#typed" id="type-link">Type the values<br><span class="muted small">no photo needed</span></a>
+    </div>
+  </section>
+
+
+  <section class="panel" id="typed" aria-labelledby="typed-h">
+    <details id="typed-details">
+      <summary id="typed-h">Type the values instead</summary>
+      <form id="typed-form">
+        <div class="grid two">
+          <div><label for="t-brand">Brand or make</label><input type="text" id="t-brand" name="brand" autocomplete="off"></div>
+          <div><label for="t-product">Product name (seat model name, food product)</label><input type="text" id="t-product" name="product_name"></div>
+          <div><label for="t-model">Model or model number</label><input type="text" id="t-model" name="model"></div>
+          <div><label for="t-serial">Serial number</label><input type="text" id="t-serial" name="serial"></div>
+          <div><label for="t-lot">Lot code</label><input type="text" id="t-lot" name="lot"></div>
+          <div><label for="t-date">Production date (YYYY-MM-DD, YYYY-MM or MM/YYYY)</label><input type="text" id="t-date" name="production_date"></div>
+          <div><label for="t-bb">Best-by date</label><input type="text" id="t-bb" name="best_by"></div>
+          <div><label for="t-upc">UPC</label><input type="text" id="t-upc" name="upc"></div>
+          <div><label for="t-year">Vehicle model year</label><input type="text" id="t-year" name="model_year"></div>
+          <div><label for="t-vin">VIN (not checked here; see NHTSA's official lookup)</label><input type="text" id="t-vin" name="vin"></div>
+        </div>
+        <p class="muted small">Values are kept exactly as typed: leading zeros and suffixes count.</p>
+        <button type="submit">Check</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="panel" id="batch" aria-labelledby="batch-h">
+    <details id="batch-details">
+      <summary id="batch-h">Check many items at once</summary>
+      <p class="muted small">One item per line: <code>ref, category, brand, model, lot, serial, production_date, product_name</code>.
+        Categories: child_product, consumer_product, child_car_seat, vehicle (brand is the make; add the year after a
+        <code>year=</code> field), food, drug. Up to 50 items. Nothing is saved unless you tick "Save every item" while signed in.</p>
+      <label for="batch-text">Items</label>
+      <textarea id="batch-text" rows="5" aria-describedby="batch-help"></textarea>
+      <p id="batch-help" class="muted small">Example: <code>shelf-A1, child_product, Pebblecart, PB-310, 2309</code></p>
+      <label class="row small"><input type="checkbox" id="batch-save"> Save every item (signed in only)</label>
+      <div class="row"><button type="button" id="batch-run">Check these items</button>
+        <button type="button" class="secondary" id="batch-sample">Try the fictional sample batch</button></div>
+      <div id="batch-out" aria-live="polite"></div>
+    </details>
+  </section>
+  <section id="save" class="panel hidden" aria-labelledby="save-h"></section>
+  <details class="panel proof" id="evaluation">
+    <summary id="eval-h">How well it works</summary>
+    <p class="sim small">Simulated: fictional samples and notices with a simulated model. Real-world accuracy is not measured.</p>
+    <div id="eval-lines" class="small">Pending evaluation</div>
+  </details>
+  <details class="panel limits">
+    <summary>What it does and does not do</summary>
+    <div id="snapshot" role="status">Loading data source status…</div>
+    <p>Free: basic lookups, official remedy links and batch checks of up to 50 items. Sharing works through a household. Payment is simulated, and paid plans are not on sale.</p>
+  </details>
+</main>
+<script src="/assets/app.js"></script>
+<script src="/recallcheck/recallcheck.js"></script>
+</body>
+</html>
